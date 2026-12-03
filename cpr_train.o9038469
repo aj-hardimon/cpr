@@ -1,0 +1,132 @@
+==========================================================
+Start date : Mon Nov 30 20:30:39 EST 2026
+Job ID     : 9038469 | Node: scc-212 | Cores: 8
+Arguments  : --run_name 1_block_lr_1.6e-4 --lr 1.6e-4 --unfreeze_blocks 1
+==========================================================
+-------------------------------------------------------------------------------
+To activate the conda environment in a batch script or in a terminal run the
+following command. For interactive sessions in SCC OnDemand place this command
+in the "Pre-Launch Command" field.
+
+To load the PyTorch-based environment run:
+
+    conda activate fall-2026-pyt
+    
+To load the Tensorflow-based environment run:
+
+    conda activate fall-2026-tf
+
+To load the Jax-based environment run:
+
+    conda activate fall-2026-jax
+    
+For information on using or cloning this conda environment visit:
+
+https://www.bu.edu/tech/support/research/software-and-programming/common-languages/python/python-ml/academic-machine-learning-environment
+-------------------------------------------------------------------------------
+
+torch 2.13.0+cu132 | GPU: NVIDIA A100 80GB PCIe
+run folder: runs/1_block_lr_1.6e-4 | device: cuda | amp: True
+train: 798 videos (266 takes) | val: 210 videos (70 takes)
+reference: flagging every error on every val video scores macro-F1 0.133
+Using cache found in /projectnb/cs541/students/ajh756/.cache/torch/hub/facebookresearch_pytorchvideo_main
+model x3d_m: 995,181 trainable of 3,001,311 parameters (unfreeze_blocks=1)
+epoch 1/15  lr 1.60e-04
+    step    0/66  loss 0.2530
+    step   20/66  loss 0.2221
+    step   40/66  loss 0.2495
+    step   60/66  loss 0.2131
+  train loss 0.2522 | val loss 0.2382 | val macro-F1 0.000 @0.5, 0.315 @0.10 (tuned) | 52s
+epoch 2/15  lr 1.58e-04
+    step    0/66  loss 0.2364
+    step   20/66  loss 0.2348
+    step   40/66  loss 0.2462
+    step   60/66  loss 0.2199
+  train loss 0.2314 | val loss 0.2136 | val macro-F1 0.080 @0.5, 0.274 @0.10 (tuned) | 41s
+epoch 3/15  lr 1.53e-04
+    step    0/66  loss 0.2408
+    step   20/66  loss 0.2021
+    step   40/66  loss 0.1761
+    step   60/66  loss 0.1991
+  train loss 0.2076 | val loss 0.1896 | val macro-F1 0.169 @0.5, 0.416 @0.10 (tuned) | 38s
+epoch 4/15  lr 1.45e-04
+    step    0/66  loss 0.2194
+    step   20/66  loss 0.1436
+    step   40/66  loss 0.1877
+    step   60/66  loss 0.1281
+  train loss 0.1895 | val loss 0.1743 | val macro-F1 0.232 @0.5, 0.490 @0.10 (tuned) | 39s
+epoch 5/15  lr 1.34e-04
+    step    0/66  loss 0.2059
+    step   20/66  loss 0.1900
+    step   40/66  loss 0.2232
+    step   60/66  loss 0.1492
+  train loss 0.1745 | val loss 0.1561 | val macro-F1 0.278 @0.5, 0.533 @0.10 (tuned) | 40s
+epoch 6/15  lr 1.20e-04
+    step    0/66  loss 0.1906
+    step   20/66  loss 0.1363
+    step   40/66  loss 0.1678
+    step   60/66  loss 0.1769
+  train loss 0.1622 | val loss 0.1430 | val macro-F1 0.391 @0.5, 0.576 @0.15 (tuned) | 39s
+epoch 7/15  lr 1.05e-04
+    step    0/66  loss 0.1899
+    step   20/66  loss 0.1374
+    step   40/66  loss 0.1328
+    step   60/66  loss 0.1193
+  train loss 0.1523 | val loss 0.1384 | val macro-F1 0.361 @0.5, 0.621 @0.15 (tuned) | 39s
+epoch 8/15  lr 8.84e-05
+    step    0/66  loss 0.1660
+    step   20/66  loss 0.1318
+    step   40/66  loss 0.1016
+    step   60/66  loss 0.0948
+  train loss 0.1450 | val loss 0.1286 | val macro-F1 0.418 @0.5, 0.643 @0.20 (tuned) | 38s
+epoch 9/15  lr 7.16e-05
+    step    0/66  loss 0.1486
+    step   20/66  loss 0.1277
+    step   40/66  loss 0.1142
+    step   60/66  loss 0.1348
+  train loss 0.1394 | val loss 0.1251 | val macro-F1 0.420 @0.5, 0.657 @0.25 (tuned) | 37s
+epoch 10/15  lr 5.53e-05
+    step    0/66  loss 0.1208
+    step   20/66  loss 0.1068
+    step   40/66  loss 0.1253
+    step   60/66  loss 0.1704
+  train loss 0.1342 | val loss 0.1208 | val macro-F1 0.449 @0.5, 0.701 @0.20 (tuned) | 37s
+epoch 11/15  lr 4.00e-05
+    step    0/66  loss 0.1255
+    step   20/66  loss 0.1356
+    step   40/66  loss 0.1351
+    step   60/66  loss 0.1144
+  train loss 0.1320 | val loss 0.1194 | val macro-F1 0.465 @0.5, 0.719 @0.20 (tuned) | 38s
+epoch 12/15  lr 2.65e-05
+    step    0/66  loss 0.1193
+    step   20/66  loss 0.1855
+    step   40/66  loss 0.1362
+    step   60/66  loss 0.1302
+  train loss 0.1334 | val loss 0.1164 | val macro-F1 0.458 @0.5, 0.732 @0.20 (tuned) | 37s
+epoch 13/15  lr 1.53e-05
+    step    0/66  loss 0.0970
+    step   20/66  loss 0.1439
+    step   40/66  loss 0.1625
+    step   60/66  loss 0.1438
+  train loss 0.1308 | val loss 0.1162 | val macro-F1 0.465 @0.5, 0.735 @0.20 (tuned) | 38s
+epoch 14/15  lr 6.92e-06
+    step    0/66  loss 0.1658
+    step   20/66  loss 0.1349
+    step   40/66  loss 0.1228
+    step   60/66  loss 0.1146
+  train loss 0.1303 | val loss 0.1155 | val macro-F1 0.490 @0.5, 0.730 @0.20 (tuned) | 38s
+epoch 15/15  lr 1.75e-06
+    step    0/66  loss 0.0996
+    step   20/66  loss 0.1141
+    step   40/66  loss 0.1283
+    step   60/66  loss 0.0955
+  train loss 0.1301 | val loss 0.1151 | val macro-F1 0.476 @0.5, 0.737 @0.20 (tuned) | 38s
+
+best epoch 15: val macro-F1 0.737 at threshold 0.20
+3 weakest errors:
+                   error       f1  val_positives
+           overlap_hands 0.466667             15
+   insufficient_pressing 0.521739             15
+random_position_pressing 0.526316             15
+saved to runs/1_block_lr_1.6e-4
+End date   : Mon Nov 30 20:40:53 EST 2026

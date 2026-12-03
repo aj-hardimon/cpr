@@ -1,0 +1,14 @@
+error,f1,val_positives
+excessive_pressing,0.56,15
+clenching_hands,0.7407407407407407,15
+insufficient_pressing,0.8148148148148148,15
+squatting,0.8888888888888888,15
+random_position_pressing,0.8888888888888888,15
+jump_pressing,0.9285714285714286,15
+single_hand,0.9285714285714286,15
+overlap_hands,0.9285714285714286,15
+tilting_arms,0.9375,15
+bending_arms,0.9655172413793104,15
+wrong_position,0.9655172413793104,15
+standing,1.0,15
+slow_frequency,1.0,15
