@@ -3,7 +3,7 @@
     python eval_pose.py --weights yolo26x-pose.pt --frame_step 5 --max_videos 3 --out pose_eval_test
     python eval_pose.py --weights yolo26x-pose.pt --frame_step 5 --out pose_eval
 
-Fill in subset_io.py first. Writes <out>/per_video.csv, <out>/summary.json and <out>/examples/*.png.
+Check subset_io.py first (python subset_io.py). Writes <out>/per_video.csv, <out>/summary.json and <out>/examples/*.png.
 Missed detections (no person found) are counted separately from localisation error: the error is computed only on
 frames where the model found a person, and the detection rate is reported next to it.
 """
@@ -19,7 +19,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from eval_utils import pose_errors, pose_from_result           # noqa: E402
-from subset_io import list_videos, load_frames, load_ref_keypoints   # noqa: E402
+from subset_io import list_videos, load_ref_keypoints, n_frames, read_frame   # noqa: E402
 from ultralytics import YOLO                                   # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -59,8 +59,9 @@ os.makedirs(os.path.join(args.out, "examples"), exist_ok=True)
 videos = list_videos()[:args.max_videos or None]
 rows, per_kp, worst = [], [], []
 for n, vid in enumerate(videos, 1):
-    frames = load_frames(vid)[::args.frame_step]
-    ref = load_ref_keypoints(vid)[::args.frame_step]                  # (N, 17, 3) in the 960 x 540 frame
+    idx = list(range(0, n_frames(vid), args.frame_step))
+    frames = np.stack([read_frame(vid, k) for k in idx])              # (N, 540, 960, 3)
+    ref = load_ref_keypoints(vid)[idx]                                # (N, 17, 3) in the 960 x 540 frame
     pred = predict_pose(frames)
     found = pred[..., 2].max(axis=1) > 0                              # frames where our model found a person
     row = {"video": vid, "frames": len(frames), "detection_rate": float(found.mean())}
@@ -83,6 +84,7 @@ print(json.dumps(summary, indent=2))
 # Qualitative examples for the report: one frame from each of the 3 best and 3 worst videos.
 for tag, part in [("best", sorted(worst)[:3]), ("worst", sorted(worst)[-3:])]:
     for err, vid, j in part:
-        fr = load_frames(vid)[::args.frame_step]
-        cv2.imwrite(os.path.join(args.out, "examples", f"{tag}_{vid}.png"),
-                    draw(fr[j], load_ref_keypoints(vid)[::args.frame_step][j], predict_pose(fr[j:j + 1])[0]))
+        k = list(range(0, n_frames(vid), args.frame_step))[j]
+        fr = read_frame(vid, k)
+        cv2.imwrite(os.path.join(args.out, "examples", f"{tag}_{vid.replace('/', '_')}.png"),
+                    draw(fr, load_ref_keypoints(vid)[k], predict_pose(fr[None])[0]))

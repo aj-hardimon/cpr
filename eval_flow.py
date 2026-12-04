@@ -3,7 +3,7 @@
     python eval_flow.py --cfg $SEA_RAFT_DIR/config/eval/spring-M.json --pair_step 10 --max_videos 3 --out flow_eval_test
     python eval_flow.py --cfg $SEA_RAFT_DIR/config/eval/spring-M.json --pair_step 10 --out flow_eval
 
-Fill in subset_io.py first. Writes <out>/per_pair.csv, <out>/summary.json and <out>/examples/*.png.
+Check subset_io.py first (python subset_io.py). Writes <out>/per_pair.csv, <out>/summary.json and <out>/examples/*.png.
 --pair_step N uses every N-th frame pair of each video (1 = all pairs). Say which value you used in the report.
 IMPORTANT: this script must NOT import config.py (SEA-RAFT has a config/ folder with the same name).
 """
@@ -21,7 +21,7 @@ import torch.nn.functional as F
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from eval_utils import clip_flow, flow_pair_metrics            # noqa: E402
-from subset_io import list_videos, load_frames, load_ref_flow  # noqa: E402
+from subset_io import list_videos, n_frames, read_frame, read_ref_flow  # noqa: E402
 
 SEA_RAFT_DIR = os.environ.get("SEA_RAFT_DIR", f"/projectnb/cs541/students/{os.environ.get('USER', 'USER')}/SEA-RAFT")
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != HERE]     # hide OUR config.py from SEA-RAFT
@@ -73,10 +73,9 @@ os.makedirs(os.path.join(args.out, "examples"), exist_ok=True)
 videos = list_videos()[:args.max_videos or None]
 rows = []
 for n, vid in enumerate(videos, 1):
-    frames, ref = load_frames(vid), load_ref_flow(vid)
-    for k in range(0, len(frames) - 1, args.pair_step):
-        m = flow_pair_metrics(predict_flow(frames[k], frames[k + 1]), ref[k], frames[k], frames[k + 1])
-        rows.append({"video": vid, "pair": k, **m})
+    for k in range(0, n_frames(vid) - 1, args.pair_step):                 # frame pair k -> k+1
+        f0, f1, ref = read_frame(vid, k), read_frame(vid, k + 1), read_ref_flow(vid, k)
+        rows.append({"video": vid, "pair": k, **flow_pair_metrics(predict_flow(f0, f1), ref, f0, f1)})
     print(f"[{n}/{len(videos)}] {vid}  mean EPE so far {np.mean([r['epe'] for r in rows]):.3f}", flush=True)
 
 df = pd.DataFrame(rows)
@@ -90,6 +89,7 @@ print(json.dumps(summary, indent=2))
 by_epe = df.sort_values("epe")
 for tag, part in [("best", by_epe.head(3)), ("worst", by_epe.tail(3))]:
     for _, r in part.iterrows():
-        f, rf = load_frames(r.video), load_ref_flow(r.video)
         k = int(r.pair)
-        save_example(os.path.join(args.out, "examples", f"{tag}_{r.video}_{k}.png"), f[k], predict_flow(f[k], f[k + 1]), rf[k])
+        f0, f1 = read_frame(r.video, k), read_frame(r.video, k + 1)
+        name = f"{tag}_{r.video.replace('/', '_')}_{k}.png"
+        save_example(os.path.join(args.out, "examples", name), f0, predict_flow(f0, f1), read_ref_flow(r.video, k))

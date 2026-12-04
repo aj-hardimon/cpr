@@ -15,7 +15,7 @@ Dates in this plan: today is Thursday, December 3. The deadline is Tuesday, Dece
 
 **Open questions that I cannot answer from the files you gave me:**
 
-- The format of `flow_pose_subset/`. It is in `flow_pose_subset/README.md` on the SCC. `subset_io.py` is empty on purpose until you read it.
+- Whether `subset_io.py` matches the real folder layout. I wrote it from the subset README (frame folders `<take>/<camera>/`, flow folders `<take>/of<camera>/`, `keypoints.pkl`) and tested it on a fake copy. Run `python subset_io.py` on the SCC first (section 4.1).
 - Whether Part 4 needs a Kaggle score. The README says "train and evaluate each variant" and asks for a comparison table. Ask on Piazza if it is not clear. This plan scores the variants on validation.
 - Whether the SEA-RAFT and Ultralytics calls work on the SCC. I checked them against the current documentation and the SEA-RAFT `custom.py` example. I could not run them (no GPU, no internet in my sandbox).
 
@@ -32,7 +32,7 @@ Dates in this plan: today is Thursday, December 3. The deadline is Tuesday, Dece
 | `compare_runs.py` | edit (optional) | Add `"modalities"` to `SHOW_CFG`. |
 | `smoke_test.py` | **unchanged** | `forward_clips()` still accepts a plain tensor. |
 | `eval_utils.py` | **new** | Flow metrics, pose metrics, `pose_from_result()`. Tested. |
-| `subset_io.py` | **new, you fill it** | 4 readers for the subset. |
+| `subset_io.py` | **new** | Readers for the subset (one frame or one flow pair at a time). Has a self-check. |
 | `eval_flow.py`, `eval_pose.py` | **new** | Parts 2 and 3. |
 | `extract_cache.py`, `extract_job.sh` | **new** | Part 4 cache builder, and its `qsub` array job. |
 
@@ -42,7 +42,7 @@ Copy the six new files and `PART2_4_PLAN.md` into your `cpr/` folder. The line n
 
 | Day | Do |
 |---|---|
-| Thu Dec 3 | Section 3 (setup). Read the subset README and fill `subset_io.py`. Run `eval_flow.py` and `eval_pose.py` with `--max_videos 3`. Start the training-video cache job (section 5). |
+| Thu Dec 3 | Section 3 (setup). Run `python subset_io.py` (self-check). Run `eval_flow.py` and `eval_pose.py` with `--max_videos 3`. Start the training-video cache job (section 5). |
 | Fri Dec 4 | Full Parts 2 and 3 runs. Edit the existing files (section 6). Check the cache. Run a 2-epoch fusion debug run. |
 | Sat Dec 5 | The four Part 4 variants (submit them as parallel `qsub` jobs). Finish the best Part 1 run. |
 | Sun Dec 6 | Read results. Optional: test cache and one fused Kaggle submission. Write the report sections. |
@@ -99,22 +99,35 @@ Where the weights go:
 
 ## 4. Parts 2 and 3: evaluate on the 100-video subset
 
-### 4.1 Read the subset README, fill in `subset_io.py`
+### 4.1 Check `subset_io.py` against the real folders
+
+`subset_io.py` follows the subset README:
+
+| README says | What the code does |
+|---|---|
+| RGB frames in `<take>/<camera>/`, 960 x 540 JPEG | `read_frame(video, k)` reads frame `k` (files sorted by number in the name). |
+| Reference flow in `<take>/of<camera>/`, `flow_x_#####.jpg` and `flow_y_#####.jpg`, 8-bit grey | `read_ref_flow(video, k)` reads pair `k` (frame `k` to `k+1`) and decodes `(value - 127.5) / 127.5 * 20` pixels. |
+| `keypoints.pkl`: list of dicts with `frame_dir`, `keypoint` (1 x T x 68 x 2), `keypoint_score` (1 x T x 68), in 3840 x 2160 pixels | `load_ref_keypoints(video)` keeps the first 17 points (COCO order), divides x and y by 4, returns `(T, 17, 3)`. |
+
+A "video" in the code is its `frame_dir` string from `keypoints.pkl`. The code reads one frame at a time because one video has about 400 flow images at 960 x 540. Loading them all would need over 1 GB.
+
+Run the self-check **before** anything else in this section:
 
 ```bash
-cat /projectnb/cs541/materials/cpr_challenge/flow_pose_subset/README.md
+cd /projectnb/cs541/students/$USER/cpr
+python subset_io.py
 ```
 
-Then implement the four functions in `subset_io.py`. The return types are fixed:
+Expected output:
 
-| Function | Returns |
-|---|---|
-| `list_videos()` | list of the 100 video names |
-| `load_frames(video)` | `uint8` RGB array `(N, 540, 960, 3)` |
-| `load_ref_flow(video)` | `float32` `(N-1, 540, 960, 2)` in pixels. Pair `k` = frame `k` to frame `k+1` |
-| `load_ref_keypoints(video)` | `float32` `(N, 17, 3)` = x, y, confidence in the 960 x 540 frame |
+- `100 videos in .../flow_pose_subset`
+- The flow-file counts equal the frame count minus 1.
+- `frame: (540, 960, 3) uint8`.
+- `ref flow` values between about -20 and 20.
+- `keypoints` x inside 0..960 and y inside 0..540. If x goes up to 3,840, the divide by 4 did not happen.
+- `keypoint rows == frames: True`.
 
-For keypoints, the challenge README says: the 17 COCO keypoints are the first 17 points of the reference. Divide the reference x and y by 4 to match the 960 x 540 frames. Do this inside `load_ref_keypoints()`.
+If the code cannot find the files (`no files match ...`), the folder layout differs from my reading of the README. Run `ls` on one take and send me the output. The only function to adapt is `_list()`.
 
 ### 4.2 Run
 
@@ -494,7 +507,7 @@ Cut in this order:
 
 | Tested (sandbox) | Not tested (needs the SCC) |
 |---|---|
-| Flow metrics: EPE, outlier rate, photometric error, clipping | The SEA-RAFT calls in `extract_cache.py` and `eval_flow.py`. Taken from SEA-RAFT's `custom.py`. If `parse_args` or `InputPadder` fails, read `custom.py` and `core/utils/utils.py` in the clone and mirror them. |
+| Flow metrics: EPE, outlier rate, photometric error, clipping. `subset_io.py` on a fake subset in the README format (frame order past 10 frames, flow decoding, keypoint scaling) | The real folder layout of the subset. The SEA-RAFT calls in `extract_cache.py` and `eval_flow.py`. Taken from SEA-RAFT's `custom.py`. If `parse_args` or `InputPadder` fails, read `custom.py` and `core/utils/utils.py` in the clone and mirror them. |
 | Pose metrics and `pose_from_result()` (with fake detections) | The Ultralytics calls (`model(list_of_frames)`, `result.keypoints.xy`, `.conf`). Taken from the current documentation. |
 | Cache row rule `frame // stride` for random and evenly spaced clips | The model edits in `model.py` (PoseBranch, FlowBranch, FusionModel). They need torch. Run the debug run in section 6.6 first. |
 | All new Python files compile; `extract_job.sh` has valid shell syntax | Speed and memory of the extraction. Measure with `--max_videos 5`. |

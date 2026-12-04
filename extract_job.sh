@@ -6,6 +6,7 @@
 # Output: logs in cpr_extract.o<job id>.<task id>. Finished videos are skipped, so you can re-submit after a failure.
 #
 #$ -P cs541
+#$ -o logs/
 #$ -N cpr_extract
 #$ -l gpus=1
 #$ -l gpu_c=7.5
