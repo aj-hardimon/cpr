@@ -10,6 +10,7 @@
 #   If your qsub does not pass the flags on, edit the last python line instead.
 #
 # "#$" lines are requests to the scheduler:
+#$ -o logs/            # set logs to folder
 #$ -P cs541            # charge the course project
 #$ -N cpr_train        # job name
 #$ -l gpus=1           # one GPU
