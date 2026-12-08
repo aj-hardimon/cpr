@@ -25,6 +25,8 @@ class Cfg:
     # ---- data and split --------------------------------------------------------------
     val_frac: float = 0.2          # fraction of TAKES (not videos) held out for validation
     num_workers: int = 4           # CPU processes that decode video; match "-pe omp" in train_job.sh
+    modalities: str = "rgb,pose,flow"
+    cache_dir: str = "/projectnb/cs541/students/ajh756/cpr_cache"
 
     # ---- clip sampling (X3D-M is "16x5": 16 frames, every 5th video frame) -----------
     num_frames: int = 16           # T: frames per clip

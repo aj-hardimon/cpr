@@ -26,7 +26,7 @@ from config import NUM_CLASSES, parse_cfg
 from data_utils import load_tables, short_name, split_by_take, subsample_takes
 from dataset import CPRDataset, make_loader, to_model_input
 from metrics import best_threshold, f1_per_class, macro_f1, save_curves
-from model import build_model, count_params, forward_clips, predict_probs, set_train_mode, set_trainable
+from model import build_full_model, count_params, forward_clips, make_inputs, predict_probs, set_train_mode, set_trainable
 
 
 def seed_everything(seed):
@@ -41,7 +41,7 @@ def train_one_epoch(model, loader, opt, scaler, loss_fn, device, cfg, use_amp):
     set_train_mode(model)
     total, seen = 0.0, 0
     for step, batch in enumerate(loader):
-        x = to_model_input(batch["rgb"].to(device, non_blocking=True), cfg.noise_std)   # (B, 1, 3, T, H, W)
+        x = x = make_inputs(batch, device, cfg.noise_std)                                # dict of (B, 1, ...) tensors
         y = batch["label"].to(device)                                                    # (B, 13)
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
             logits = forward_clips(model, x).mean(1)       # train mode has K=1 clip per video -> (B, 13)
@@ -79,11 +79,12 @@ def main():
     print(f"train: {len(tr_df)} videos ({tr_df['take'].nunique()} takes) | "
           f"val: {len(va_df)} videos ({va_df['take'].nunique()} takes)")
     print(f"reference: flagging every error on every val video scores macro-F1 {macro_f1(val_y, np.ones_like(val_y)):.3f}")
-    train_loader = make_loader(CPRDataset(tr_df, "train", cfg, train=True, error_cols=error_cols), cfg, train=True)
-    val_loader = make_loader(CPRDataset(va_df, "train", cfg, train=False, error_cols=error_cols), cfg, train=False)
+    mods = cfg.modalities.split(",")
+    train_loader = make_loader(CPRDataset(tr_df, "train", cfg, train=True, error_cols=error_cols, modalities=mods), cfg, train=True)
+    val_loader = make_loader(CPRDataset(va_df, "train", cfg, train=False, error_cols=error_cols, modalities=mods), cfg, train=False)
 
     # ---- model, optimiser, loss -----------------------------------------------------------
-    model = build_model(cfg.model_name, NUM_CLASSES, pretrained=True).to(device)
+    model = build_full_model(cfg, pretrained=True).to(device)
     set_trainable(model, cfg.unfreeze_blocks)
     n_train, n_total = count_params(model)
     print(f"model {cfg.model_name}: {n_train:,} trainable of {n_total:,} parameters (unfreeze_blocks={cfg.unfreeze_blocks})")

@@ -15,7 +15,7 @@ import torch
 from config import NUM_CLASSES, cfg_from_dict
 from data_utils import check_submission, load_tables
 from dataset import CPRDataset, make_loader
-from model import build_model, predict_probs
+from model import build_full_model, predict_probs
 
 
 def probs_from_checkpoint(ckpt_path, test_ids, error_cols):
@@ -23,10 +23,11 @@ def probs_from_checkpoint(ckpt_path, test_ids, error_cols):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = torch.load(ckpt_path, map_location="cpu")
     cfg = cfg_from_dict(ckpt["cfg"])                          # same frame sampling / image size as in training
-    model = build_model(cfg.model_name, NUM_CLASSES, pretrained=False)   # structure only; weights come from the file
+    model = build_full_model(cfg, pretrained=False)
     model.load_state_dict(ckpt["model"])
     model.to(device)
-    loader = make_loader(CPRDataset(test_ids, "test", cfg, train=False, error_cols=error_cols), cfg, train=False)
+    loader = make_loader(CPRDataset(test_ids, "test", cfg, train=False, error_cols=error_cols,
+                                    modalities=cfg.modalities.split(",")), cfg, train=False)
     ids, probs, _ = predict_probs(model, loader, device, use_amp=cfg.amp and device.type == "cuda")
     return pd.DataFrame(probs, columns=error_cols, index=ids), ckpt["threshold"]
 

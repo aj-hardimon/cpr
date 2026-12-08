@@ -77,12 +77,11 @@ class CPRDataset(Dataset):
         return clips.contiguous()
 
     def _load_extra(self, name, video_id, frame_idx):
-        """Hook for Part 4 ("flow" or "pose"). Plan:
-          1. Run the flow/pose model once, offline, on the grid frames 0, stride, 2*stride, ... of each video.
-          2. Save one array per video, e.g. cache/<name>/<video_id>.npy, one row per grid frame.
-          3. Here: rows = frame_idx // self.cfg.stride; return torch.from_numpy(array[rows]) shaped (K, T, ...).
-        Then add `name` to `modalities` and read batch[name] in train.py."""
-        raise NotImplementedError(f"modality {name!r} is not implemented yet (see PART1_GUIDE.md, section 9)")
+        """Cached pose/flow for the SAME frames as the RGB clip. Row j of the cache = video frame stride*j."""
+        path = f"{self.cfg.cache_dir}/s{self.cfg.stride}/{self.split}/{name}/{video_id}.npy"
+        arr = np.load(path, mmap_mode="r")                              # (G, ...) float16, not fully read into memory
+        rows = np.minimum(frame_idx // self.cfg.stride, len(arr) - 1)   # (K, T): grid row of every frame
+        return torch.from_numpy(np.ascontiguousarray(arr[rows]))        # (K, T, ...) float16
 
 
 def make_loader(ds, cfg, train):
